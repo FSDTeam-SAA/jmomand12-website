@@ -83,6 +83,7 @@ export async function getPickupSchedule(auctionId: string) {
 export async function createPickupScheduleRequest(payload: {
   userId: string;
   auctionId: string;
+  productId?: string;
   pickupDate: string;
   pickupTime: string;
 }) {

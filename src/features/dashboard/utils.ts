@@ -98,24 +98,27 @@ export function mapOrders(
   });
 
   pickupRequests?.forEach((request) => {
-    pickupRequestByAuctionId.set(request.auctionId._id, request);
     if (request.auctionProductId.productId?._id) {
       pickupRequestByProductId.set(request.auctionProductId.productId._id, request);
+    } else {
+      pickupRequestByAuctionId.set(request.auctionId._id, request);
     }
   });
 
   return invoices.map((invoice) => {
     const appointment = appointmentByInvoiceId.get(invoice._id);
-    const pickupRequest = invoice.auction?._id
-      ? pickupRequestByAuctionId.get(invoice.auction._id)
-      : invoice.product?._id
-        ? pickupRequestByProductId.get(invoice.product._id)
-        : undefined;
+    // Match by product first: a winner can have several items in one auction, each
+    // with its own pickup request. Fall back to the auction only for requests that
+    // carry no product information.
+    const pickupRequest =
+      (invoice.product?._id ? pickupRequestByProductId.get(invoice.product._id) : undefined) ??
+      (invoice.auction?._id ? pickupRequestByAuctionId.get(invoice.auction._id) : undefined);
 
     let pickupStatusLabel = "Awaiting payment";
     if (invoice.status === "paid") pickupStatusLabel = "Ready for pickup";
-    if (pickupRequest?.status === "requested") pickupStatusLabel = "Pickup requested";
-    if (pickupRequest?.status === "approved") pickupStatusLabel = "Pickup approved";
+    if (pickupRequest?.status === "requested") pickupStatusLabel = "Pickup pending";
+    if (pickupRequest?.status === "approved") pickupStatusLabel = "Pickup confirmed";
+    if (pickupRequest?.status === "rejected") pickupStatusLabel = "Pickup declined - please choose a new time";
     if (pickupRequest?.status === "scheduled") pickupStatusLabel = "Pickup scheduled";
     if (appointment?.status === "scheduled") pickupStatusLabel = "Pickup scheduled";
     if (appointment?.status === "completed") pickupStatusLabel = "Picked up";
@@ -128,7 +131,13 @@ export function mapOrders(
       appointment,
       pickupRequest,
       pickupStatusLabel,
-      pickupActionable: invoice.status === "paid" && !appointment && !pickupRequest,
+      // A declined or cancelled request can be re-submitted with a new time.
+      pickupActionable:
+        invoice.status === "paid" &&
+        !appointment &&
+        (!pickupRequest ||
+          pickupRequest.status === "rejected" ||
+          pickupRequest.status === "cancelled"),
     };
   });
 }

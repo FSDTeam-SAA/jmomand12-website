@@ -93,6 +93,7 @@ export function DashboardOrdersPage() {
     null,
   );
   const [activeAuctionId, setActiveAuctionId] = useState<string | null>(null);
+  const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [selectedPickupDate, setSelectedPickupDate] = useState("");
   const [selectedPickupTime, setSelectedPickupTime] = useState("");
 
@@ -147,6 +148,7 @@ export function DashboardOrdersPage() {
   const handleOpenScheduleModal = async (
     auctionId: string | undefined,
     invoiceNum: string,
+    productId?: string,
   ) => {
     setActiveInvoiceNumber(invoiceNum);
     setIsModalOpen(true);
@@ -154,6 +156,7 @@ export function DashboardOrdersPage() {
     setModalError(null);
     setScheduleData(null);
     setActiveAuctionId(auctionId ?? null);
+    setActiveProductId(productId ?? null);
     setSelectedPickupDate("");
     setSelectedPickupTime("");
 
@@ -196,6 +199,7 @@ export function DashboardOrdersPage() {
     setScheduleData(null);
     setModalError(null);
     setActiveAuctionId(null);
+    setActiveProductId(null);
     setSelectedPickupDate("");
     setSelectedPickupTime("");
   };
@@ -215,6 +219,7 @@ export function DashboardOrdersPage() {
       await createPickupRequest.mutateAsync({
         userId: profile.data._id,
         auctionId: activeAuctionId,
+        ...(activeProductId ? { productId: activeProductId } : {}),
         pickupDate: selectedPickupDate,
         pickupTime: selectedPickupTime,
       });
@@ -309,11 +314,11 @@ export function DashboardOrdersPage() {
                         order.pickupRequest?.status === "cancelled"
                       ? "Pickup Cancelled"
                       : order.pickupRequest?.status === "approved"
-                        ? "Pickup Approved"
+                        ? "Pickup Confirmed"
                         : order.pickupRequest?.status === "scheduled"
                           ? "Pickup Scheduled"
                           : order.pickupRequest
-                            ? "Pickup Requested"
+                            ? "Pickup Pending"
                             : "No Action Needed";
 
               return (
@@ -403,11 +408,16 @@ export function DashboardOrdersPage() {
                           </div>
                         ) : null}
 
-                        {order.pickupRequest && !order.appointment ? (
+                        {order.pickupRequest &&
+                        !order.appointment &&
+                        order.pickupRequest.status !== "rejected" &&
+                        order.pickupRequest.status !== "cancelled" ? (
                           <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-xl border border-[#bbf7d0] bg-[#ecfdf5] px-4 py-2.5 text-sm text-[#047857]">
                             <CalendarRange className="h-4 w-4" />
                             <span className="font-semibold">
-                              Requested pickup:
+                              {order.pickupRequest.status === "approved"
+                                ? "Confirmed pickup:"
+                                : "Pending pickup:"}
                             </span>
                             <span>
                               {format(
@@ -444,6 +454,7 @@ export function DashboardOrdersPage() {
                             handleOpenScheduleModal(
                               order.invoice.auction?._id,
                               order.invoice.invoiceNumber,
+                              order.invoice.product?._id,
                             )
                           }
                           className="h-11 rounded-xl bg-[#fe6819] hover:bg-[#e45c12] text-white font-semibold text-sm shadow-xs transition-colors"

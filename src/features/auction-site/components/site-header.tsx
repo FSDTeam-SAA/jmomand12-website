@@ -34,7 +34,6 @@ import {
   Gavel,
   Heart,
   Home,
-  Info,
   Instagram,
   Layers,
   LayoutDashboard,
@@ -74,6 +73,10 @@ export function SiteHeader() {
 
   const { data, isLoading, isError } = useCategories();
   const categories = data?.data;
+  // Prefer the real categories from the API; fall back to the static list.
+  const categoryNames: string[] = categories?.length
+    ? categories.map((item: { category: string }) => item.category)
+    : CATEGORIES;
 
   // Data Fetching Infrastructure (Retained)
   const { data: session } = useSession();
@@ -113,8 +116,9 @@ export function SiteHeader() {
     e.preventDefault();
     if (!mobileSearchQuery.trim()) return;
 
-    // Redirects directly to your search page without triggering a modal
-    router.push(`/search?q=${encodeURIComponent(mobileSearchQuery.trim())}`);
+    // There is no /search route; the listing page handles text search via ?search=
+    router.push(`/category?search=${encodeURIComponent(mobileSearchQuery.trim())}`);
+    setMobileSearchQuery("");
   };
 
   // Global Keyboard Shortcuts listeners (Retained functionality for desktop)
@@ -385,19 +389,19 @@ export function SiteHeader() {
                             { label: "Home", href: "/", icon: Home },
                             {
                               label: "Auctions",
-                              href: "/auctions",
+                              href: "/category?status=live_auction",
                               icon: Gavel,
                             },
                             {
                               label: "Products",
-                              href: "/products",
+                              href: "/category",
                               icon: Package,
                             },
                             { label: "Contact", href: "/contact", icon: Phone },
-                            { label: "About", href: "/about", icon: Info },
                           ].map((route) => {
                             const IconComp = route.icon;
-                            const isActive = pathname === route.href;
+                            // Only plain routes can be matched on pathname alone.
+                            const isActive = !route.href.includes("?") && pathname === route.href;
                             return (
                               <Link
                                 key={route.label}
@@ -439,10 +443,10 @@ export function SiteHeader() {
                                 </div>
                               </AccordionTrigger>
                               <AccordionContent className="pt-1 pb-2 pl-9 pr-2 space-y-1">
-                                {CATEGORIES.map((category) => (
+                                {categoryNames.map((category: string) => (
                                   <Link
                                     key={category}
-                                    href={`/category/${category.toLowerCase()}`}
+                                    href={`/category?category=${encodeURIComponent(category)}`}
                                     onClick={() => setIsMobileMenuOpen(false)}
                                     className="flex items-center justify-between py-2 text-xs font-medium text-slate-400 hover:text-white transition-colors group"
                                   >

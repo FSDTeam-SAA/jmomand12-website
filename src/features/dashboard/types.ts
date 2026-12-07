@@ -125,7 +125,7 @@ export type PickupRequest = {
     pickupStatus?: string;
     paymentStatus?: string;
   };
-  status: "requested" | "approved" | "scheduled" | "completed" | "cancelled";
+  status: "requested" | "approved" | "rejected" | "scheduled" | "completed" | "cancelled";
   pickupDate: string;
   pickupTime: string;
   createdAt: string;
