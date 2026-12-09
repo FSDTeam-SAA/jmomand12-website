@@ -32,7 +32,6 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env.development.local
-.env
 # vercel
 .vercel
 
@@ -40,3 +39,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.history
+config.bat
