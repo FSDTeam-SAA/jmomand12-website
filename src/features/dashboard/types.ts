@@ -128,6 +128,9 @@ export type PickupRequest = {
   status: "requested" | "approved" | "rejected" | "scheduled" | "completed" | "cancelled";
   pickupDate: string;
   pickupTime: string;
+  isAlternativeDate?: boolean;
+  feeAmount?: number;
+  feeStatus?: "none" | "pending" | "paid" | "waived";
   createdAt: string;
   updatedAt: string;
 };

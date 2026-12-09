@@ -74,6 +74,31 @@ function getPickupCalendarDays(schedule: PickupSchedule) {
   }));
 }
 
+const toMinutes = (value: string) => {
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 60 + minute;
+};
+
+// True when the chosen date/time is outside the auction's pickup window.
+function isAlternativePickupChoice(
+  schedule: PickupSchedule,
+  date: string,
+  time: string,
+) {
+  if (!date || !time) return false;
+  const dateOutside =
+    date < format(parseISO(schedule.startDate), "yyyy-MM-dd") ||
+    date > format(parseISO(schedule.endDate), "yyyy-MM-dd");
+  const start = toMinutes(schedule.dailyStartTime);
+  const end = toMinutes(schedule.dailyEndTime);
+  const selected = toMinutes(time);
+  const timeInside =
+    start <= end
+      ? selected >= start && selected <= end
+      : selected >= start || selected <= end;
+  return dateOutside || !timeInside;
+}
+
 export function DashboardOrdersPage() {
   const profile = useDashboardProfile();
   const invoices = useDashboardInvoices();
@@ -426,6 +451,19 @@ export function DashboardOrdersPage() {
                               )}{" "}
                               at {order.pickupRequest.pickupTime}
                             </span>
+                            {order.pickupRequest.isAlternativeDate &&
+                            order.pickupRequest.feeAmount ? (
+                              <span className="w-full text-xs font-medium text-[#92400e]">
+                                Alternative date - warehouse fee{" "}
+                                {formatMoney(order.pickupRequest.feeAmount)} (
+                                {order.pickupRequest.feeStatus === "waived"
+                                  ? "waived"
+                                  : order.pickupRequest.feeStatus === "paid"
+                                    ? "paid"
+                                    : "due at pickup"}
+                                )
+                              </span>
+                            ) : null}
                           </div>
                         ) : null}
                       </div>
@@ -665,14 +703,7 @@ export function DashboardOrdersPage() {
                         onChange={(event) =>
                           setSelectedPickupDate(event.target.value)
                         }
-                        min={format(
-                          parseISO(scheduleData.startDate),
-                          "yyyy-MM-dd",
-                        )}
-                        max={format(
-                          parseISO(scheduleData.endDate),
-                          "yyyy-MM-dd",
-                        )}
+                        min={format(new Date(), "yyyy-MM-dd")}
                         className="mt-2 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-[#fe6819]"
                       />
                     </label>
@@ -691,6 +722,19 @@ export function DashboardOrdersPage() {
                       />
                     </label>
                   </div>
+
+                  {isAlternativePickupChoice(
+                    scheduleData,
+                    selectedPickupDate,
+                    selectedPickupTime,
+                  ) ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                      This date or time is outside the pickup window. An
+                      additional warehouse fee may apply to the amount you
+                      paid. The warehouse may waive it. You can still submit
+                      the request.
+                    </div>
+                  ) : null}
 
                   <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
                     <Clock className="h-5 w-5 text-[#003da5] mt-0.5 shrink-0" />
