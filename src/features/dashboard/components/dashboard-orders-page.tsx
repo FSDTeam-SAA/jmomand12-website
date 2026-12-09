@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   eachDayOfInterval,
   endOfDay,
@@ -30,7 +30,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardShell } from "./dashboard-shell";
-import { getPickupSchedule } from "../api/dashboard.api";
+import {
+  getPickupFeePreview,
+  getPickupSchedule,
+  type PickupFeePreview,
+} from "../api/dashboard.api";
 import {
   useCreatePickupScheduleRequest,
   useDashboardAppointments,
@@ -74,31 +78,6 @@ function getPickupCalendarDays(schedule: PickupSchedule) {
   }));
 }
 
-const toMinutes = (value: string) => {
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
-};
-
-// True when the chosen date/time is outside the auction's pickup window.
-function isAlternativePickupChoice(
-  schedule: PickupSchedule,
-  date: string,
-  time: string,
-) {
-  if (!date || !time) return false;
-  const dateOutside =
-    date < format(parseISO(schedule.startDate), "yyyy-MM-dd") ||
-    date > format(parseISO(schedule.endDate), "yyyy-MM-dd");
-  const start = toMinutes(schedule.dailyStartTime);
-  const end = toMinutes(schedule.dailyEndTime);
-  const selected = toMinutes(time);
-  const timeInside =
-    start <= end
-      ? selected >= start && selected <= end
-      : selected >= start || selected <= end;
-  return dateOutside || !timeInside;
-}
-
 export function DashboardOrdersPage() {
   const profile = useDashboardProfile();
   const invoices = useDashboardInvoices();
@@ -121,6 +100,38 @@ export function DashboardOrdersPage() {
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [selectedPickupDate, setSelectedPickupDate] = useState("");
   const [selectedPickupTime, setSelectedPickupTime] = useState("");
+  const [feePreview, setFeePreview] = useState<PickupFeePreview | null>(null);
+  const [feeAcknowledged, setFeeAcknowledged] = useState(false);
+
+  // When the customer picks a date after the original window, show the hold fee
+  // before they confirm.
+  useEffect(() => {
+    setFeeAcknowledged(false);
+    if (!scheduleData || !activeAuctionId || !selectedPickupDate) {
+      setFeePreview(null);
+      return;
+    }
+    const windowEnd = format(parseISO(scheduleData.endDate), "yyyy-MM-dd");
+    if (selectedPickupDate <= windowEnd) {
+      setFeePreview(null);
+      return;
+    }
+    let cancelled = false;
+    getPickupFeePreview({
+      auctionId: activeAuctionId,
+      ...(activeProductId ? { productId: activeProductId } : {}),
+      pickupDate: selectedPickupDate,
+    })
+      .then((preview) => {
+        if (!cancelled) setFeePreview(preview);
+      })
+      .catch(() => {
+        if (!cancelled) setFeePreview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleData, activeAuctionId, activeProductId, selectedPickupDate]);
 
   const orders = useMemo(
     () => mapOrders(invoices.data, appointments.data, pickupRequests.data),
@@ -227,6 +238,8 @@ export function DashboardOrdersPage() {
     setActiveProductId(null);
     setSelectedPickupDate("");
     setSelectedPickupTime("");
+    setFeePreview(null);
+    setFeeAcknowledged(false);
   };
 
   const handleSubmitPickupRequest = async () => {
@@ -454,13 +467,15 @@ export function DashboardOrdersPage() {
                             {order.pickupRequest.isAlternativeDate &&
                             order.pickupRequest.feeAmount ? (
                               <span className="w-full text-xs font-medium text-[#92400e]">
-                                Alternative date - warehouse fee{" "}
+                                Alternative date - warehouse hold fee{" "}
                                 {formatMoney(order.pickupRequest.feeAmount)} (
                                 {order.pickupRequest.feeStatus === "waived"
                                   ? "waived"
-                                  : order.pickupRequest.feeStatus === "paid"
-                                    ? "paid"
-                                    : "due at pickup"}
+                                  : order.pickupRequest.feeStatus === "collected"
+                                    ? "collected"
+                                    : order.pickupRequest.feeStatus === "due"
+                                      ? "due at pickup"
+                                      : "applies once approved"}
                                 )
                               </span>
                             ) : null}
@@ -723,16 +738,29 @@ export function DashboardOrdersPage() {
                     </label>
                   </div>
 
-                  {isAlternativePickupChoice(
-                    scheduleData,
-                    selectedPickupDate,
-                    selectedPickupTime,
-                  ) ? (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
-                      This date or time is outside the pickup window. An
-                      additional warehouse fee may apply to the amount you
-                      paid. The warehouse may waive it. You can still submit
-                      the request.
+                  {feePreview?.applies ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                      <p className="font-semibold">
+                        Warehouse hold fee: {formatMoney(feePreview.feeAmount)}
+                      </p>
+                      <p className="mt-1 font-medium">
+                        This date is after the original pickup window.{" "}
+                        {feePreview.carriedForward
+                          ? "The same fee already applies to this order, so no additional fee is added."
+                          : `A ${feePreview.feePercent}% hold fee on your winning bid applies once this alternate date is approved.`}{" "}
+                        It is collected at the warehouse when you pick up.
+                      </p>
+                      <label className="mt-2 flex items-start gap-2 font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={feeAcknowledged}
+                          onChange={(event) =>
+                            setFeeAcknowledged(event.target.checked)
+                          }
+                          className="mt-0.5"
+                        />
+                        <span>I understand and accept this fee.</span>
+                      </label>
                     </div>
                   ) : null}
 
@@ -769,6 +797,7 @@ export function DashboardOrdersPage() {
                   !scheduleData ||
                   !selectedPickupDate ||
                   !selectedPickupTime ||
+                  (feePreview?.applies === true && !feeAcknowledged) ||
                   createPickupRequest.isPending
                 }
                 className="h-10 rounded-xl bg-[#fe6819] px-6 text-sm font-semibold text-white hover:bg-[#e45c12]"

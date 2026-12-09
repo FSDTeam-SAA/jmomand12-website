@@ -849,9 +849,13 @@ export default function AuctionListingPage() {
                         {/* Thumbnail wrapper */}
                         <div className="relative h-[200px] w-full bg-[#f8fafc] p-4 flex items-center justify-center">
                           <span className={`absolute left-3 top-3 z-10 rounded px-2 py-0.5 text-[9px] font-bold uppercase text-white ${
-                            isAuction ? "bg-[#ff6b1a]" : "bg-[#22c55e]"
+                            product.inventoryStatus === "sold"
+                              ? "bg-red-500"
+                              : isAuction
+                                ? "bg-[#ff6b1a]"
+                                : "bg-[#22c55e]"
                           }`}>
-                            • {isAuction ? "Auction" : "Direct Sale"}
+                            • {product.inventoryStatus === "sold" ? "Sold" : isAuction ? "Auction" : "Direct Sale"}
                           </span>
                           
                           <div className="relative h-full w-full">

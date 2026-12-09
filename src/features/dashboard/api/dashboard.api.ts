@@ -80,6 +80,25 @@ export async function getPickupSchedule(auctionId: string) {
   return response.data.data;
 }
 
+export type PickupFeePreview = {
+  applies: boolean;
+  feePercent: number;
+  feeAmount: number;
+  carriedForward: boolean;
+};
+
+export async function getPickupFeePreview(params: {
+  auctionId: string;
+  productId?: string;
+  pickupDate: string;
+}) {
+  const response = await api.get<ApiResponse<PickupFeePreview>>(
+    "/pickup-schedules/fee-preview",
+    { params },
+  );
+  return response.data.data;
+}
+
 export async function createPickupScheduleRequest(payload: {
   userId: string;
   auctionId: string;

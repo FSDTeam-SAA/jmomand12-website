@@ -243,7 +243,11 @@ export default function ProductDetailsPage() {
                   <span className={`rounded-[4px] px-2 py-0.5 text-[10px] font-bold text-white uppercase ${
                     product.inventoryStatus === "available" ? "bg-emerald-500" : "bg-red-500"
                   }`}>
-                    {product.inventoryStatus === "available" ? "IN STOCK" : "OUT OF STOCK"}
+                    {product.inventoryStatus === "available"
+                      ? "IN STOCK"
+                      : product.inventoryStatus === "sold"
+                        ? "SOLD"
+                        : "OUT OF STOCK"}
                   </span>
                 </div>
               </div>

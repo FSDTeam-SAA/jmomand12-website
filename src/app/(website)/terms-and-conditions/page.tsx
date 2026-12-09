@@ -33,7 +33,10 @@ export default function TermsAndConditionsPage() {
                 <h2 className="!mb-0 !mt-0 text-2xl font-bold text-[#111827]">Buyer Premium & Fees</h2>
               </div>
               <p className="text-[#374151]">
-                <strong>15% buyer&apos;s premium</strong> applies to all purchases and will be added to your final winning bid at checkout with <strong>5.5% VA sales</strong> and <strong>3.3% credit card processing fee</strong>.
+                <strong>No buyer&apos;s premium</strong> is currently charged on auction purchases. <strong>5.5% VA sales tax</strong> and a <strong>3.3% credit card processing fee</strong> are added to your final winning bid at checkout.
+              </p>
+              <p className="text-[#374151]">
+                If a buyer&apos;s premium is introduced in the future, it will apply only to auctions published after the change. The rate in effect when an auction is published is the rate that applies to that auction.
               </p>
             </div>
 
@@ -60,6 +63,31 @@ export default function TermsAndConditionsPage() {
               <div className="mt-6 rounded-xl bg-[#eef4ff] p-4 text-sm text-[#0b3f9c] border border-[#dce6f5]">
                 <strong>Note:</strong> All prices are displayed in U.S. Dollars (USD). Applicable sales taxes, buyer&apos;s premiums (if applicable), credit card processing fees, shipping charges, and any other applicable fees will be calculated and added during checkout before your final payment is processed.
               </div>
+            </div>
+
+            <div className="mb-10">
+              <div className="mb-4 flex items-center gap-3 border-b border-[#dce6f5] pb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-orange-500">
+                  <Truck className="h-5 w-5" />
+                </div>
+                <h2 className="!mb-0 !mt-0 text-2xl font-bold text-[#111827]">Warehouse Pickup & Hold Fee</h2>
+              </div>
+              <p className="text-[#374151]">
+                Winning items are picked up at our warehouse during the pickup window announced for each auction. After payment, schedule your pickup from your customer dashboard.
+              </p>
+
+              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Warehouse Hold Fee</h3>
+              <p className="text-[#374151]">
+                If you need an alternate pickup date <strong>after the original pickup window has closed</strong>, a warehouse hold fee applies, currently <strong>10% of the winning bid amount</strong> for the items being held. For example, a $100 winning bid has a $10 hold fee.
+              </p>
+              <ul className="list-disc space-y-2 text-[#374151] pl-5">
+                <li>The fee is calculated on the winning bid only. It does not include the buyer&apos;s premium, sales tax, or credit card fees.</li>
+                <li>The fee applies once per order, when the first alternate pickup date after the original window is approved. Any further rescheduling of that order carries the same fee forward, and no additional fee is added.</li>
+                <li>The fee is shown to you before you confirm an alternate date, and you must accept it to submit the request.</li>
+                <li>The fee is collected at the warehouse when you pick up your items. It is not charged to your saved card.</li>
+                <li>Pickups scheduled within the original pickup window carry no hold fee.</li>
+                <li>We may waive the hold fee at our discretion. A waiver for one order does not apply to future orders.</li>
+              </ul>
             </div>
 
             <div className="mb-10">

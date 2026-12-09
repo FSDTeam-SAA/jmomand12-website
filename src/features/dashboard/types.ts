@@ -130,7 +130,7 @@ export type PickupRequest = {
   pickupTime: string;
   isAlternativeDate?: boolean;
   feeAmount?: number;
-  feeStatus?: "none" | "pending" | "paid" | "waived";
+  feeStatus?: "none" | "proposed" | "due" | "collected" | "waived";
   createdAt: string;
   updatedAt: string;
 };
