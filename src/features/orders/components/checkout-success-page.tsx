@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { CheckCircle2, Loader2, Receipt, RefreshCw, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getMySalesOrders } from "../api/orders.api";
+import { getMySalesOrders, verifyOrderSession } from "../api/orders.api";
 
 const POLL_WINDOW_MS = 20_000;
 const POLL_INTERVAL_MS = 3_000;
@@ -33,7 +33,16 @@ export function CheckoutSuccessPage() {
 
   const ordersQuery = useQuery({
     queryKey: ["sales-orders", "checkout-success", sessionId],
-    queryFn: getMySalesOrders,
+    queryFn: async () => {
+      // Confirm with Stripe first (idempotent on the server). A failure here must not hide the
+      // order list, because the webhook may already have finalized the order.
+      try {
+        await verifyOrderSession(sessionId);
+      } catch {
+        // fall through to the order list
+      }
+      return getMySalesOrders();
+    },
     enabled: status === "authenticated" && Boolean(sessionId),
     refetchInterval: pollingExpired ? false : POLL_INTERVAL_MS,
     refetchOnWindowFocus: true,
@@ -194,7 +203,7 @@ export function CheckoutSuccessPage() {
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#64748b]">
           {pollingExpired
-            ? "Stripe returned successfully, but the backend webhook may still be processing your payment. You can retry the check or review your order history."
+            ? "Stripe returned successfully, but we couldn't confirm your payment yet. Please retry the check, or review your order history in a minute."
             : "Your payment appears to have returned from Stripe. We’re checking your sales orders for the final paid status now."}
         </p>
         <p className="mt-4 text-xs text-[#94a3b8]">Stripe session: {sessionId}</p>
