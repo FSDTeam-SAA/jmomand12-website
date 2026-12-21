@@ -38,6 +38,8 @@ interface ProductDetails {
   type: string;
   color: string[];
   quantity: number;
+  // quantity minus units held by other customers' in-progress checkouts
+  availableQuantity?: number;
   price: number;
   retailPrice?: number;
   discountPercentage?: number;
@@ -153,11 +155,15 @@ export default function ProductDetailsPage() {
   });
 
   // Quantity control helpers
+  // Units held by someone else's checkout are not available, even though they are still in stock.
+  const availableQuantity = product ? (product.availableQuantity ?? product.quantity) : 0;
+  const isUnavailable = !product || product.inventoryStatus !== "available" || availableQuantity <= 0;
+
   const handleIncrease = () => {
-    if (product && quantity < product.quantity) {
+    if (product && quantity < availableQuantity) {
       setQuantity((prev) => prev + 1);
     } else {
-      toast.error(`Only ${product?.quantity} items in stock.`);
+      toast.error(`Only ${availableQuantity} items available.`);
     }
   };
 
@@ -385,11 +391,11 @@ export default function ProductDetailsPage() {
                   {/* Add to Cart */}
                   <button
                     onClick={() => addToCartMutation.mutate()}
-                    disabled={addToCartMutation.isPending || product.inventoryStatus !== "available"}
+                    disabled={addToCartMutation.isPending || isUnavailable}
                     className="flex-1 w-full h-12 rounded-lg bg-[#003da5] hover:bg-[#002b75] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ShoppingCart className="w-4 h-4" />
-                    {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
+                    {addToCartMutation.isPending ? "Adding..." : isUnavailable ? "Currently Unavailable" : "Add to Cart"}
                   </button>
 
                   {/* Quick Buy Button */}
@@ -460,7 +466,7 @@ export default function ProductDetailsPage() {
               </div>
               <div className="grid grid-cols-2 p-4">
                 <span className="text-slate-400 font-medium">In-Stock Unit Count</span>
-                <span className="text-slate-800 font-bold text-orange-500">{product.quantity} items left</span>
+                <span className="text-slate-800 font-bold text-orange-500">{availableQuantity > 0 ? `${availableQuantity} items left` : "Unavailable right now"}</span>
               </div>
             </div>
           </div>

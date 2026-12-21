@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Plus, Minus, Shield, RefreshCw, Truck, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
-import { createCartCheckoutSession } from "@/features/orders/api/orders.api";
+import { createCartCheckoutSession, getCheckoutPreview } from "@/features/orders/api/orders.api";
 
 // --- Shadcn UI Skeleton loader component helper ---
 function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -175,6 +175,17 @@ const netGrandTotal = cartItems.reduce(
     total + (item.productId?.price || 0) * item.quantity,
   0
 );
+
+  // Sales tax and the final total come from the server so what is shown here is exactly
+  // what Stripe will charge (same admin-managed tax rate).
+  const cartSignature = cartItems.map((item) => `${item._id}:${item.quantity}`).join(",");
+  const { data: preview, isFetching: isPreviewFetching } = useQuery({
+    queryKey: ["checkoutPreview", cartSignature],
+    queryFn: getCheckoutPreview,
+    enabled: !!token && cartItems.length > 0,
+  });
+  const subtotalDisplay = preview?.subtotal ?? netGrandTotal;
+  const grandTotalDisplay = preview?.totalAmount ?? null;
 
   if (isLoading) {
     return (
@@ -365,8 +376,17 @@ const netGrandTotal = cartItems.reduce(
 
               <div className="p-5 space-y-3.5 text-xs text-slate-600">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-medium">Items Total</span>
-                  <span className="font-bold text-slate-800">${netGrandTotal}</span>
+                  <span className="text-slate-400 font-medium">Items Subtotal</span>
+                  <span className="font-bold text-slate-800">${subtotalDisplay.toFixed(2)}</span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400 font-medium">
+                    {preview ? `${preview.stateTaxLabel} (${preview.stateTaxRate}%)` : "Sales Tax"}
+                  </span>
+                  <span className="font-bold text-slate-800">
+                    {preview ? `$${preview.salesTaxAmount.toFixed(2)}` : "—"}
+                  </span>
                 </div>
                 
                 {/* <div className="flex justify-between items-center">
@@ -394,7 +414,9 @@ const netGrandTotal = cartItems.reduce(
 
                 <div className="flex justify-between items-baseline pt-1">
                   <span className="text-sm font-bold text-slate-900">Grand Total</span>
-                  <span className="text-2xl font-black text-slate-900">${netGrandTotal.toFixed(2)}</span>
+                  <span className="text-2xl font-black text-slate-900">
+                    {grandTotalDisplay !== null ? `$${grandTotalDisplay.toFixed(2)}` : "—"}
+                  </span>
                 </div>
 
                 {/* Main Process Button handlers */}
@@ -408,7 +430,7 @@ const netGrandTotal = cartItems.reduce(
 
                       checkoutMutation.mutate();
                     }}
-                    disabled={cartItems.length === 0 || checkoutMutation.isPending || status === "loading"}
+                    disabled={cartItems.length === 0 || checkoutMutation.isPending || status === "loading" || isPreviewFetching || !preview}
                     className="w-full h-11 bg-[#ff6b1a] hover:bg-[#e55a00] text-white font-bold text-sm rounded transition-all shadow-sm disabled:opacity-50"
                   >
                     {checkoutMutation.isPending ? "Redirecting to Checkout..." : "Proceed to Checkout"}

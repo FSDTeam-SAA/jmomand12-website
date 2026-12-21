@@ -109,6 +109,8 @@ export function OrdersHistoryPage() {
                         ? "bg-[#dcfce7] text-[#15803d]"
                         : order.status === "pending"
                           ? "bg-[#eef4ff] text-[#003da5]"
+                          : order.status === "refunded"
+                            ? "bg-[#fff7ed] text-[#c2410c]"
                           : "bg-[#fff1f2] text-[#b91c1c]"
                     }`}
                   >
@@ -120,6 +122,12 @@ export function OrdersHistoryPage() {
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#64748b]">Total</p>
                     <p className="mt-2 text-lg font-semibold text-[#111827]">{formatMoney(order.totalAmount)}</p>
+                    {order.salesTaxAmount != null && order.subtotal != null ? (
+                      <p className="mt-1 text-xs text-[#64748b]">
+                        {formatMoney(order.subtotal)} + {formatMoney(order.salesTaxAmount)}{" "}
+                        {order.stateTaxLabel || "sales tax"} ({order.stateTaxRate ?? 0}%)
+                      </p>
+                    ) : null}
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#64748b]">Created</p>

@@ -33,7 +33,7 @@ export default function TermsAndConditionsPage() {
                 <h2 className="!mb-0 !mt-0 text-2xl font-bold text-[#111827]">Buyer Premium & Fees</h2>
               </div>
               <p className="text-[#374151]">
-                <strong>No buyer&apos;s premium</strong> is currently charged on auction purchases. <strong>5.5% VA sales tax</strong> and a <strong>3.3% credit card processing fee</strong> are added to your final winning bid at checkout.
+                <strong>No buyer&apos;s premium</strong> is currently charged on auction purchases. <strong>Virginia sales tax (currently 6%)</strong> and a <strong>3.3% credit card processing fee</strong> are added to your final winning bid at checkout. Buy Now purchases include sales tax only; the tax and your final total are shown before you pay.
               </p>
               <p className="text-[#374151]">
                 If a buyer&apos;s premium is introduced in the future, it will apply only to auctions published after the change. The rate in effect when an auction is published is the rate that applies to that auction.

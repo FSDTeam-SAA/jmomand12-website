@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { CheckCircle2, Loader2, Receipt, RefreshCw, ShoppingBag } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Receipt, RefreshCw, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getMySalesOrders, verifyOrderSession } from "../api/orders.api";
 
@@ -53,16 +53,18 @@ export function CheckoutSuccessPage() {
     [ordersQuery.data, sessionId],
   );
   const confirmedOrder = matchedOrder?.status === "paid" ? matchedOrder : null;
+  // The item sold to another customer first, so the payment was refunded automatically.
+  const refundedOrder = matchedOrder?.status === "refunded" ? matchedOrder : null;
 
   useEffect(() => {
-    if (status !== "authenticated" || !sessionId || confirmedOrder || pollingExpired) return;
+    if (status !== "authenticated" || !sessionId || confirmedOrder || refundedOrder || pollingExpired) return;
 
     const timer = window.setTimeout(() => {
       setPollingExpired(true);
     }, POLL_WINDOW_MS);
 
     return () => window.clearTimeout(timer);
-  }, [confirmedOrder, pollingExpired, sessionId, status]);
+  }, [confirmedOrder, refundedOrder, pollingExpired, sessionId, status]);
 
   if (status === "loading" || (status === "authenticated" && ordersQuery.isLoading)) {
     return (
@@ -144,6 +146,33 @@ export function CheckoutSuccessPage() {
     );
   }
 
+  if (refundedOrder) {
+    return (
+      <section className="container flex min-h-[70vh] items-center justify-center py-16">
+        <div className="max-w-2xl rounded-3xl border border-[#dce6f5] bg-white p-10 text-center shadow-sm">
+          <div className="mx-auto w-fit rounded-full bg-[#fff7ed] p-4 text-[#ea580c]">
+            <AlertCircle className="h-10 w-10" />
+          </div>
+          <h1 className="mt-5 text-3xl font-bold text-[#111827]">Item no longer available</h1>
+          <p className="mt-3 text-sm leading-6 text-[#64748b]">
+            Another customer completed checkout for this item just before your payment went through.
+            We have automatically refunded {formatMoney(refundedOrder.totalAmount)} for order{" "}
+            {refundedOrder.orderNumber} and emailed you the details. The refund usually appears
+            within 5-10 business days.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button asChild className="rounded-xl bg-[#003da5] hover:bg-[#00358e]">
+              <Link href="/category">
+                <ShoppingBag className="h-4 w-4" />
+                Continue shopping
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (confirmedOrder) {
     return (
       <section className="container flex min-h-[70vh] items-center justify-center py-16">
@@ -158,7 +187,22 @@ export function CheckoutSuccessPage() {
             </p>
           </div>
 
-          <div className="mt-8 grid gap-4 rounded-2xl border border-[#dce6f5] bg-[#f8fbff] p-5 md:grid-cols-3">
+          {confirmedOrder.salesTaxAmount != null && confirmedOrder.subtotal != null ? (
+            <div className="mt-8 space-y-1 rounded-2xl border border-[#dce6f5] bg-white p-5 text-sm text-[#475569]">
+              <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span>{formatMoney(confirmedOrder.subtotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>
+                  {confirmedOrder.stateTaxLabel || "Sales Tax"} ({confirmedOrder.stateTaxRate ?? 0}%)
+                </span>
+                <span>{formatMoney(confirmedOrder.salesTaxAmount)}</span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mt-4 grid gap-4 rounded-2xl border border-[#dce6f5] bg-[#f8fbff] p-5 md:grid-cols-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#64748b]">Order</p>
               <p className="mt-2 text-lg font-bold text-[#111827]">{confirmedOrder.orderNumber}</p>

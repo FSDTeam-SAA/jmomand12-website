@@ -1,10 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cancelCheckoutSession } from "../api/orders.api";
 
 export function CheckoutCancelPage() {
+  const sessionId = useSearchParams().get("session_id");
+
+  // Tell the server right away so the items held for this checkout are released for
+  // other customers instead of waiting for the session to expire. Best effort: the
+  // server also releases them automatically when the session expires.
+  useEffect(() => {
+    if (!sessionId) return;
+    cancelCheckoutSession(sessionId).catch(() => {});
+  }, [sessionId]);
+
   return (
     <section className="container flex min-h-[70vh] items-center justify-center py-16">
       <div className="max-w-2xl rounded-3xl border border-[#dce6f5] bg-white p-10 text-center shadow-sm">
