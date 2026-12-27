@@ -126,6 +126,9 @@ export function mapOrders(
     if (appointment?.status === "cancelled") pickupStatusLabel = "Pickup cancelled";
     if (pickupRequest?.status === "cancelled") pickupStatusLabel = "Pickup cancelled";
 
+    // Set when warehouse staff confirm the hand-over, with or without a pickup request.
+    if (invoice.pickedUpAt) pickupStatusLabel = "Picked up";
+
     return {
       invoice,
       appointment,
@@ -134,6 +137,7 @@ export function mapOrders(
       // A declined or cancelled request can be re-submitted with a new time.
       pickupActionable:
         invoice.status === "paid" &&
+        !invoice.pickedUpAt &&
         !appointment &&
         (!pickupRequest ||
           pickupRequest.status === "rejected" ||

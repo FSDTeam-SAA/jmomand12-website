@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { Loader2, Receipt, ShoppingBag } from "lucide-react";
+import { Barcode } from "@/components/barcode";
 import { Button } from "@/components/ui/button";
 import { getMySalesOrders } from "../api/orders.api";
 
@@ -138,6 +139,42 @@ export function OrdersHistoryPage() {
                     <p className="mt-2 text-sm font-semibold text-[#111827]">{formatDate(order.paidAt)}</p>
                   </div>
                 </div>
+
+                {order.status === "paid" ? (
+                  <div className="mt-6 flex flex-col gap-5 border-t border-[#dce6f5] pt-6 sm:flex-row">
+                    <div className="text-center">
+                      {order.pickupQrDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={order.pickupQrDataUrl}
+                          alt="Pickup QR code"
+                          className="mx-auto h-36 w-36"
+                        />
+                      ) : null}
+                      <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#64748b]">
+                        Pickup code
+                      </p>
+                      <p className="text-lg font-bold text-[#111827]">{order.pickupCode}</p>
+                      {order.pickedUpAt ? (
+                        <p className="mt-1 text-xs font-semibold text-[#15803d]">
+                          Picked up {formatDate(order.pickedUpAt)}
+                        </p>
+                      ) : null}
+                    </div>
+                    <ul className="flex-1 space-y-3">
+                      {order.items.map((item, index) =>
+                        typeof item.product === "string" || !item.product ? null : (
+                          <li key={item.product._id ?? index}>
+                            <p className="mb-1 text-sm font-semibold text-[#111827]">
+                              {item.quantity} x {item.product.title}
+                            </p>
+                            <Barcode value={item.product.inventoryId} />
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </div>
+                ) : null}
               </article>
             ))}
           </div>

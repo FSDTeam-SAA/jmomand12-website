@@ -154,14 +154,16 @@ export function DashboardOrdersPage() {
       case "scheduled":
         return orders.filter(
           (order) =>
-            order.appointment?.status === "scheduled" ||
+            !order.invoice.pickedUpAt &&
+            (order.appointment?.status === "scheduled" ||
             order.pickupRequest?.status === "requested" ||
             order.pickupRequest?.status === "approved" ||
-            order.pickupRequest?.status === "scheduled",
+            order.pickupRequest?.status === "scheduled"),
         );
       case "completed":
         return orders.filter(
           (order) =>
+            order.invoice.pickedUpAt ||
             order.appointment?.status === "completed" ||
             order.pickupRequest?.status === "completed",
         );
@@ -354,8 +356,9 @@ export function DashboardOrdersPage() {
           <div className="space-y-4">
             {paginatedOrders.map((order) => {
               const product = order.invoice.product;
-              const pickupActionLabel =
-                order.appointment?.status === "scheduled"
+              const pickupActionLabel = order.invoice.pickedUpAt
+                ? "Pickup Completed"
+                : order.appointment?.status === "scheduled"
                   ? "Pickup Reserved"
                   : order.appointment?.status === "completed" ||
                       order.pickupRequest?.status === "completed"

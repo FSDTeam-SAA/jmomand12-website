@@ -37,6 +37,7 @@ export type SalesOrder = {
   paidAt?: string;
   pickupCode: string;
   pickupQrDataUrl?: string;
+  pickedUpAt?: string;
   createdAt?: string;
   updatedAt?: string;
 };

@@ -72,6 +72,7 @@ export type Invoice = {
   status: "payment_pending" | "paid" | "payment_failed" | "void";
   pickupCode: string;
   pickupQrDataUrl?: string;
+  pickedUpAt?: string;
   paymentFailureReason?: string;
   paidAt?: string;
   createdAt: string;

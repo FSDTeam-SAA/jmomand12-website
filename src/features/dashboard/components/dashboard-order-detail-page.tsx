@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowLeft, CalendarClock, MapPinned, PackageOpen } from "lucide-react";
+import { Barcode } from "@/components/barcode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardShell } from "./dashboard-shell";
@@ -67,6 +68,13 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
   }
        
   const product = order.invoice.product;
+  const isPaid = order.invoice.status === "paid";
+  // The pickup code is only usable once the item is paid for.
+  const pickupCode = isPaid ? order.invoice.pickupCode : "After payment";
+  const pickedUp =
+    Boolean(order.invoice.pickedUpAt) ||
+    order.appointment?.status === "completed" ||
+    order.pickupRequest?.status === "completed";
   const steps = [
     {
       title: "Invoice created",
@@ -93,12 +101,11 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
     },
     {
       title: "Picked up",
-      description:
-        order.appointment?.status === "completed"
-          ? "Warehouse handoff completed."
-          : "Awaiting final pickup completion.",
-      completed: order.appointment?.status === "completed",
-      timestamp: order.appointment?.completedAt,
+      description: pickedUp
+        ? "Warehouse handoff completed."
+        : "Awaiting final pickup completion.",
+      completed: pickedUp,
+      timestamp: order.invoice.pickedUpAt ?? order.appointment?.completedAt,
     },
   ];
 
@@ -175,7 +182,7 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
                     Pickup code
                   </p>
                   <p className="mt-2 text-lg font-bold text-[#111827]">
-                    {order.invoice.pickupCode}
+                    {pickupCode}
                   </p>
                 </div>
               </div>
@@ -242,13 +249,7 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
               <dl className="mt-5 space-y-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-[#6b7280]">Pickup code</dt>
-                  <dd className="font-semibold text-[#111827]">{order.invoice.pickupCode}</dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-[#6b7280]">QR available</dt>
-                  <dd className="font-semibold text-[#111827]">
-                    {order.invoice.pickupQrDataUrl ? "Yes" : "No"}
-                  </dd>
+                  <dd className="font-semibold text-[#111827]">{pickupCode}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-[#6b7280]">Invoice created</dt>
@@ -257,6 +258,20 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
                   </dd>
                 </div>
               </dl>
+              {isPaid ? (
+                <div className="mt-5 flex flex-col items-center gap-3 rounded-2xl bg-[#f8fbff] p-5">
+                  {order.invoice.pickupQrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={order.invoice.pickupQrDataUrl}
+                      alt="Pickup QR code"
+                      className="h-40 w-40"
+                    />
+                  ) : null}
+                  <Barcode value={order.invoice.inventoryId} />
+                  <p className="text-sm text-[#6b7280]">Show this at the warehouse.</p>
+                </div>
+              ) : null}
             </section>
           </div>
         </div>
