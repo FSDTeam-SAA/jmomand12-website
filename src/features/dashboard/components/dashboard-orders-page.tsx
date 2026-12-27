@@ -102,11 +102,16 @@ export function DashboardOrdersPage() {
   const [selectedPickupTime, setSelectedPickupTime] = useState("");
   const [feePreview, setFeePreview] = useState<PickupFeePreview | null>(null);
   const [feeAcknowledged, setFeeAcknowledged] = useState(false);
+  // The fee must be shown before a late date can be submitted, so submitting stays blocked
+  // while it is loading or if it could not be loaded.
+  const [feeCheck, setFeeCheck] = useState<"ready" | "loading" | "error">("ready");
+  const [feeCheckAttempt, setFeeCheckAttempt] = useState(0);
 
   // When the customer picks a date after the original window, show the hold fee
   // before they confirm.
   useEffect(() => {
     setFeeAcknowledged(false);
+    setFeeCheck("ready");
     if (!scheduleData || !activeAuctionId || !selectedPickupDate) {
       setFeePreview(null);
       return;
@@ -117,21 +122,25 @@ export function DashboardOrdersPage() {
       return;
     }
     let cancelled = false;
+    setFeePreview(null);
+    setFeeCheck("loading");
     getPickupFeePreview({
       auctionId: activeAuctionId,
       ...(activeProductId ? { productId: activeProductId } : {}),
       pickupDate: selectedPickupDate,
     })
       .then((preview) => {
-        if (!cancelled) setFeePreview(preview);
+        if (cancelled) return;
+        setFeePreview(preview);
+        setFeeCheck("ready");
       })
       .catch(() => {
-        if (!cancelled) setFeePreview(null);
+        if (!cancelled) setFeeCheck("error");
       });
     return () => {
       cancelled = true;
     };
-  }, [scheduleData, activeAuctionId, activeProductId, selectedPickupDate]);
+  }, [scheduleData, activeAuctionId, activeProductId, selectedPickupDate, feeCheckAttempt]);
 
   const orders = useMemo(
     () => mapOrders(invoices.data, appointments.data, pickupRequests.data),
@@ -203,7 +212,10 @@ export function DashboardOrdersPage() {
 
       const data = await getPickupSchedule(auctionId);
       setScheduleData(data);
-      setSelectedPickupDate(format(parseISO(data.startDate), "yyyy-MM-dd"));
+      // The window may have opened already; a date in the past cannot be requested.
+      const windowStart = format(parseISO(data.startDate), "yyyy-MM-dd");
+      const today = format(new Date(), "yyyy-MM-dd");
+      setSelectedPickupDate(windowStart < today ? today : windowStart);
       setSelectedPickupTime(data.dailyStartTime);
     } catch (err: unknown) {
       const apiMessage =
@@ -738,6 +750,26 @@ export function DashboardOrdersPage() {
                     </label>
                   </div>
 
+                  {feeCheck === "loading" ? (
+                    <p className="text-xs text-slate-500">
+                      Checking the hold fee for this date...
+                    </p>
+                  ) : feeCheck === "error" ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#fecaca] bg-[#fff7f7] p-3 text-xs text-[#991b1b]">
+                      <span>
+                        We couldn&apos;t check the hold fee for this date, so it can&apos;t be
+                        submitted yet.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFeeCheckAttempt((attempt) => attempt + 1)}
+                        className="shrink-0 font-semibold underline"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : null}
+
                   {feePreview?.applies ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                       <p className="font-semibold">
@@ -797,6 +829,7 @@ export function DashboardOrdersPage() {
                   !scheduleData ||
                   !selectedPickupDate ||
                   !selectedPickupTime ||
+                  feeCheck !== "ready" ||
                   (feePreview?.applies === true && !feeAcknowledged) ||
                   createPickupRequest.isPending
                 }
