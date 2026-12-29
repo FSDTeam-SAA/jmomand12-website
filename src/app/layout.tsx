@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Premium liquidation marketplace for live auctions, overstock inventory, and smart bidding.",
   icons: {
-    icon: "/images/Logo.svg",
+    icon: "/logo.png",
   },
 };
 
