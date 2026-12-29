@@ -93,10 +93,15 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
     },
     {
       title: "Pickup scheduled",
-      description: order.appointment
-        ? `Slot reserved for ${formatSlotWindow(order.appointment.slot)}.`
-        : "Pickup has not been scheduled yet.",
-      completed: Boolean(order.appointment),
+      description: order.invoice.pickupAppointment
+        ? `${order.invoice.pickupAppointment.status === "approved" || order.invoice.pickupAppointment.status === "completed" ? "Confirmed" : order.invoice.pickupAppointment.status === "requested" ? "Awaiting approval" : "Not confirmed"}: ${order.invoice.pickupAppointment.date.slice(0, 10)} at ${order.invoice.pickupAppointment.time}.`
+        : order.appointment
+          ? `Slot reserved for ${formatSlotWindow(order.appointment.slot)}.`
+          : "Pickup has not been scheduled yet.",
+      completed:
+        Boolean(order.appointment) ||
+        order.invoice.pickupAppointment?.status === "approved" ||
+        order.invoice.pickupAppointment?.status === "completed",
       timestamp: order.appointment?.createdAt,
     },
     {

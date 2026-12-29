@@ -2,27 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  eachDayOfInterval,
-  endOfDay,
-  endOfMonth,
-  endOfWeek,
-  format,
-  isSameDay,
-  isSameMonth,
-  isWithinInterval,
-  parseISO,
-  startOfDay,
-  startOfMonth,
-  startOfWeek,
-} from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   ChevronLeft,
   ChevronRight,
   CalendarRange,
   PackageSearch,
-  Clock,
-  Calendar,
   X,
   Loader2,
 } from "lucide-react";
@@ -32,7 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardShell } from "./dashboard-shell";
 import {
   getPickupFeePreview,
-  getPickupSchedule,
+  getPickupOptions,
+  type PickupOptions,
   type PickupFeePreview,
 } from "../api/dashboard.api";
 import {
@@ -43,7 +29,6 @@ import {
   useDashboardProfile,
   useDashboardReadyInvoices,
 } from "../hooks/useDashboardData";
-import type { PickupSchedule } from "../types";
 import {
   formatDateTime,
   formatMoney,
@@ -55,28 +40,8 @@ const PAGE_SIZE = 6;
 
 type FilterKey = "all" | "ready" | "scheduled" | "completed";
 
-const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function getPickupCalendarDays(schedule: PickupSchedule) {
-  const rangeStart = startOfDay(parseISO(schedule.startDate));
-  const rangeEnd = endOfDay(parseISO(schedule.endDate));
-  const calendarStart = startOfWeek(startOfMonth(rangeStart));
-  const calendarEnd = endOfWeek(endOfMonth(rangeEnd));
-
-  return eachDayOfInterval({
-    start: calendarStart,
-    end: calendarEnd,
-  }).map((day) => ({
-    date: day,
-    isCurrentMonth: isSameMonth(day, rangeStart) || isSameMonth(day, rangeEnd),
-    isStart: isSameDay(day, rangeStart),
-    isEnd: isSameDay(day, rangeEnd),
-    isAvailable: isWithinInterval(day, {
-      start: rangeStart,
-      end: rangeEnd,
-    }),
-  }));
-}
+// 'YYYY-MM-DD' shown as e.g. "Sat, Jan 2"
+const formatDay = (day: string) => format(parseISO(day), "EEE, MMM d");
 
 export function DashboardOrdersPage() {
   const profile = useDashboardProfile();
@@ -92,7 +57,7 @@ export function DashboardOrdersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
-  const [scheduleData, setScheduleData] = useState<PickupSchedule | null>(null);
+  const [scheduleData, setScheduleData] = useState<PickupOptions | null>(null);
   const [activeInvoiceNumber, setActiveInvoiceNumber] = useState<string | null>(
     null,
   );
@@ -116,8 +81,7 @@ export function DashboardOrdersPage() {
       setFeePreview(null);
       return;
     }
-    const windowEnd = format(parseISO(scheduleData.endDate), "yyyy-MM-dd");
-    if (selectedPickupDate <= windowEnd) {
+    if (!scheduleData.lateDates.includes(selectedPickupDate)) {
       setFeePreview(null);
       return;
     }
@@ -212,13 +176,11 @@ export function DashboardOrdersPage() {
         throw new Error("Auction information is missing for this invoice.");
       }
 
-      const data = await getPickupSchedule(auctionId);
+      const data = await getPickupOptions(auctionId);
       setScheduleData(data);
-      // The window may have opened already; a date in the past cannot be requested.
-      const windowStart = format(parseISO(data.startDate), "yyyy-MM-dd");
-      const today = format(new Date(), "yyyy-MM-dd");
-      setSelectedPickupDate(windowStart < today ? today : windowStart);
-      setSelectedPickupTime(data.dailyStartTime);
+      const first = data.regularDates[0] ?? "";
+      setSelectedPickupDate(first);
+      setSelectedPickupTime(data.times[first]?.[0] ?? "");
     } catch (err: unknown) {
       const apiMessage =
         typeof err === "object" &&
@@ -634,124 +596,63 @@ export function DashboardOrdersPage() {
                 </div>
               ) : scheduleData ? (
                 <div className="space-y-3">
-                  {/* Date Range Card */}
-                  <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
-                    <Calendar className="h-5 w-5 text-[#fe6819] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                        Available Pickup Window
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 mt-1">
-                        {new Date(scheduleData.startDate).toLocaleDateString(
-                          undefined,
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          },
-                        )}{" "}
-                        –{" "}
-                        {new Date(scheduleData.endDate).toLocaleDateString(
-                          undefined,
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          },
-                        )}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Duration:{" "}
-                        <span className="font-semibold">
-                          {scheduleData.durationInDays} days
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-100 bg-white p-3">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <p className="text-sm font-bold text-slate-900">
-                        Pickup calendar
-                      </p>
-                      <span className="rounded-full bg-[#ecfdf5] px-3 py-1 text-xs font-semibold text-[#047857]">
-                        Available
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                      {WEEK_DAYS.map((day) => (
-                        <div
-                          key={day}
-                          className="py-1 text-[11px] font-semibold text-slate-400"
-                        >
-                          {day}
+                  {[
+                    { title: "Weekend pickup", dates: scheduleData.regularDates },
+                    { title: "Later that week (hold fee applies)", dates: scheduleData.lateDates },
+                  ].map((group) =>
+                    group.dates.length ? (
+                      <div key={group.title}>
+                        <p className="text-sm font-bold text-slate-900">{group.title}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {group.dates.map((date) => (
+                            <button
+                              type="button"
+                              key={date}
+                              onClick={() => {
+                                setSelectedPickupDate(date);
+                                setSelectedPickupTime(scheduleData.times[date]?.[0] ?? "");
+                              }}
+                              className={`h-10 rounded-lg border px-3 text-sm font-semibold ${
+                                selectedPickupDate === date
+                                  ? "border-[#fe6819] bg-[#fe6819] text-white"
+                                  : "border-slate-200 bg-white text-slate-900"
+                              }`}
+                            >
+                              {formatDay(date)}
+                            </button>
+                          ))}
                         </div>
-                      ))}
-                      {getPickupCalendarDays(scheduleData).map((day) => {
-                        const dateValue = format(day.date, "yyyy-MM-dd");
-                        const isSelected = selectedPickupDate === dateValue;
+                      </div>
+                    ) : null,
+                  )}
 
-                        return (
+                  {selectedPickupDate ? (
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Time</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {(scheduleData.times[selectedPickupDate] ?? []).map((time) => (
                           <button
                             type="button"
-                            key={day.date.toISOString()}
-                            disabled={!day.isAvailable}
-                            onClick={() => setSelectedPickupDate(dateValue)}
-                            className={`flex h-8 items-center justify-center rounded-md text-xs font-semibold ${
-                              isSelected
-                                ? "bg-[#fe6819] text-white shadow-sm"
-                                : day.isAvailable
-                                  ? "bg-[#ecfdf5] shadow shadow-[#74c69d] text-[#047857] hover:bg-[#d1fae5]"
-                                  : day.isCurrentMonth
-                                    ? "bg-slate-50 text-slate-500"
-                                    : "text-slate-300"
-                            } ${
-                              !isSelected && (day.isStart || day.isEnd)
-                                ? "ring-2 ring-[#fe6819]"
-                                : ""
-                            } disabled:cursor-not-allowed`}
-                            title={format(day.date, "MMM d, yyyy")}
+                            key={time}
+                            onClick={() => setSelectedPickupTime(time)}
+                            className={`h-10 rounded-lg border px-3 text-sm font-semibold ${
+                              selectedPickupTime === time
+                                ? "border-[#003da5] bg-[#003da5] text-white"
+                                : "border-slate-200 bg-white text-slate-900"
+                            }`}
                           >
-                            {format(day.date, "d")}
+                            {format(parseISO(`2000-01-01T${time}`), "h:mm a")}
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
-                      Select the date you want to pick up your item.
-                    </p>
-                  </div>
+                  ) : null}
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Pickup date
-                      </span>
-                      <input
-                        type="date"
-                        value={selectedPickupDate}
-                        onChange={(event) =>
-                          setSelectedPickupDate(event.target.value)
-                        }
-                        min={format(new Date(), "yyyy-MM-dd")}
-                        className="mt-2 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-[#fe6819]"
-                      />
-                    </label>
-
-                    <label className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Pickup time
-                      </span>
-                      <input
-                        type="time"
-                        value={selectedPickupTime}
-                        onChange={(event) =>
-                          setSelectedPickupTime(event.target.value)
-                        }
-                        className="mt-2 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-[#fe6819]"
-                      />
-                    </label>
-                  </div>
+                  <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                    {scheduleData.regularDates.length || scheduleData.lateDates.length
+                      ? `We hold your item until ${formatDay(scheduleData.deadline)}. After that it is relisted.`
+                      : `The hold period ended on ${formatDay(scheduleData.deadline)}. Please contact us.`}
+                  </p>
 
                   {feeCheck === "loading" ? (
                     <p className="text-xs text-slate-500">
@@ -779,10 +680,10 @@ export function DashboardOrdersPage() {
                         Warehouse hold fee: {formatMoney(feePreview.feeAmount)}
                       </p>
                       <p className="mt-1 font-medium">
-                        This date is after the original pickup window.{" "}
+                        This date is after the pickup weekend.{" "}
                         {feePreview.carriedForward
                           ? "The same fee already applies to this order, so no additional fee is added."
-                          : `A ${feePreview.feePercent}% hold fee on your winning bid applies once this alternate date is approved.`}{" "}
+                          : `A ${feePreview.feePercent}% hold fee on your winning bid applies once this late date is approved.`}{" "}
                         It is collected at the warehouse when you pick up.
                       </p>
                       <label className="mt-2 flex items-start gap-2 font-semibold">
@@ -799,18 +700,6 @@ export function DashboardOrdersPage() {
                     </div>
                   ) : null}
 
-                  <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
-                    <Clock className="h-5 w-5 text-[#003da5] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                        Daily Pickup Hours
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 mt-1">
-                        {scheduleData.dailyStartTime} –{" "}
-                        {scheduleData.dailyEndTime}
-                      </p>
-                    </div>
-                  </div>
                 </div>
               ) : null}
             </div>

@@ -80,6 +80,21 @@ export async function getPickupSchedule(auctionId: string) {
   return response.data.data;
 }
 
+export type PickupOptions = {
+  regularDates: string[];
+  lateDates: string[];
+  deadline: string;
+  times: Record<string, string[]>;
+};
+
+export async function getPickupOptions(auctionId: string) {
+  const response = await api.get<ApiResponse<PickupOptions>>(
+    "/pickup-schedules/options",
+    { params: { auctionId } },
+  );
+  return response.data.data;
+}
+
 export type PickupFeePreview = {
   applies: boolean;
   feePercent: number;

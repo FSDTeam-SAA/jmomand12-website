@@ -73,19 +73,23 @@ export default function TermsAndConditionsPage() {
                 <h2 className="!mb-0 !mt-0 text-2xl font-bold text-[#111827]">Warehouse Pickup & Hold Fee</h2>
               </div>
               <p className="text-[#374151]">
-                Winning items are picked up at our warehouse during the pickup window announced for each auction. After payment, schedule your pickup from your customer dashboard.
+                Auction winners pick up at our warehouse on the Saturday and Sunday after the auction closes. After payment, choose your date and time from your customer dashboard.
               </p>
 
-              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Warehouse Hold Fee</h3>
+              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Late Pickup Fee</h3>
               <p className="text-[#374151]">
-                If you need an alternate pickup date <strong>after the original pickup window has closed</strong>, a warehouse hold fee applies, currently <strong>10% of the winning bid amount</strong> for the items being held. For example, a $100 winning bid has a $10 hold fee.
+                If you cannot pick up that weekend, you may pick up during the following week for a <strong>one-time late fee of 10% of the winning bid amount</strong>. For example, a $100 winning bid has a $10 fee.
+              </p>
+              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Relisting of Unclaimed Items</h3>
+              <p className="text-[#374151]">
+                If you have not picked up your item by the end of that week, we will relist it and will no longer hold it for you.
               </p>
               <ul className="list-disc space-y-2 text-[#374151] pl-5">
                 <li>The fee is calculated on the winning bid only. It does not include the buyer&apos;s premium, sales tax, or credit card fees.</li>
-                <li>The fee applies once per order, when the first alternate pickup date after the original window is approved. Any further rescheduling of that order carries the same fee forward, and no additional fee is added.</li>
-                <li>The fee is shown to you before you confirm an alternate date, and you must accept it to submit the request.</li>
+                <li>The fee applies once per order. Further rescheduling of that order adds no additional fee.</li>
+                <li>The fee is shown to you before you confirm a late date, and you must accept it to submit the request.</li>
                 <li>The fee is collected at the warehouse when you pick up your items. It is not charged to your saved card.</li>
-                <li>Pickups scheduled within the original pickup window carry no hold fee.</li>
+                <li>Weekend pickups carry no fee.</li>
                 <li>We may waive the hold fee at our discretion. A waiver for one order does not apply to future orders.</li>
               </ul>
             </div>
