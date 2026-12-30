@@ -38,6 +38,9 @@ export type SalesOrder = {
   pickupCode: string;
   pickupQrDataUrl?: string;
   pickedUpAt?: string;
+  pickupAppointment?: { date: string; time: string; status: string };
+  // Last day to collect, 'YYYY-MM-DD'
+  pickupDeadline?: string;
   createdAt?: string;
   updatedAt?: string;
 };

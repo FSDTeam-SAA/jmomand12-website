@@ -87,10 +87,10 @@ export type PickupOptions = {
   times: Record<string, string[]>;
 };
 
-export async function getPickupOptions(auctionId: string) {
+export async function getPickupOptions(target: { auctionId: string } | { orderId: string }) {
   const response = await api.get<ApiResponse<PickupOptions>>(
     "/pickup-schedules/options",
-    { params: { auctionId } },
+    { params: target },
   );
   return response.data.data;
 }
@@ -116,7 +116,8 @@ export async function getPickupFeePreview(params: {
 
 export async function createPickupScheduleRequest(payload: {
   userId: string;
-  auctionId: string;
+  auctionId?: string;
+  orderId?: string;
   productId?: string;
   pickupDate: string;
   pickupTime: string;

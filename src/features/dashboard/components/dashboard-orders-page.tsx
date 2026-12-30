@@ -27,11 +27,14 @@ import {
   useDashboardInvoices,
   useDashboardPickupRequests,
   useDashboardProfile,
-  useDashboardReadyInvoices,
+  useDashboardSalesOrders,
 } from "../hooks/useDashboardData";
+import { BuyNowOrderCard } from "@/features/orders/components/buy-now-order-card";
+import { getOrderPickup } from "@/features/orders/pickup";
 import {
   formatDateTime,
   formatMoney,
+  formatPickupTime,
   formatSlotWindow,
   mapOrders,
 } from "../utils";
@@ -48,7 +51,7 @@ export function DashboardOrdersPage() {
   const invoices = useDashboardInvoices();
   const appointments = useDashboardAppointments();
   const pickupRequests = useDashboardPickupRequests();
-  const readyInvoices = useDashboardReadyInvoices();
+  const salesOrders = useDashboardSalesOrders();
   const createPickupRequest = useCreatePickupScheduleRequest();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -63,6 +66,8 @@ export function DashboardOrdersPage() {
   );
   const [activeAuctionId, setActiveAuctionId] = useState<string | null>(null);
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
+  // Set when the pickup being scheduled is for a Buy Now order.
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [selectedPickupDate, setSelectedPickupDate] = useState("");
   const [selectedPickupTime, setSelectedPickupTime] = useState("");
   const [feePreview, setFeePreview] = useState<PickupFeePreview | null>(null);
@@ -118,26 +123,58 @@ export function DashboardOrdersPage() {
       case "scheduled":
         return orders.filter(
           (order) =>
-            !order.invoice.pickedUpAt &&
+            !order.pickedUp &&
             (order.appointment?.status === "scheduled" ||
             order.pickupRequest?.status === "requested" ||
             order.pickupRequest?.status === "approved" ||
             order.pickupRequest?.status === "scheduled"),
         );
       case "completed":
-        return orders.filter(
-          (order) =>
-            order.invoice.pickedUpAt ||
-            order.appointment?.status === "completed" ||
-            order.pickupRequest?.status === "completed",
-        );
+        return orders.filter((order) => order.pickedUp);
       default:
         return orders;
     }
   }, [filter, orders]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
-  const paginatedOrders = filteredOrders.slice(
+  const paidBuyNow = useMemo(
+    () =>
+      (salesOrders.data ?? [])
+        .filter((order) => order.status === "paid")
+        .map((order) => ({ order, pickup: getOrderPickup(order) })),
+    [salesOrders.data],
+  );
+
+  // Auction wins and Buy Now orders in one list, newest first.
+  const entries = useMemo(() => {
+    const buyNow = paidBuyNow.filter(({ pickup }) =>
+      filter === "ready"
+        ? pickup.actionable
+        : filter === "scheduled"
+          ? pickup.scheduled
+          : filter === "completed"
+            ? pickup.pickedUp
+            : true,
+    );
+    return [
+      ...filteredOrders.map((order) => ({
+        kind: "auction" as const,
+        date: order.invoice.paidAt ?? order.invoice.createdAt,
+        order,
+      })),
+      ...buyNow.map(({ order }) => ({
+        kind: "buy-now" as const,
+        date: order.paidAt ?? order.createdAt ?? "",
+        order,
+      })),
+    ].sort((a, b) => b.date.localeCompare(a.date));
+  }, [filter, filteredOrders, paidBuyNow]);
+
+  const readyCount =
+    orders.filter((order) => order.pickupActionable).length +
+    paidBuyNow.filter(({ pickup }) => pickup.actionable).length;
+
+  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+  const paginatedEntries = entries.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE,
   );
@@ -147,19 +184,20 @@ export function DashboardOrdersPage() {
     invoices.isLoading ||
     appointments.isLoading ||
     pickupRequests.isLoading ||
-    readyInvoices.isLoading;
+    salesOrders.isLoading;
   const isError =
     profile.isError ||
     invoices.isError ||
     appointments.isError ||
     pickupRequests.isError ||
-    readyInvoices.isError;
+    salesOrders.isError;
 
   // Handler to fetch schedule and open modal
   const handleOpenScheduleModal = async (
     auctionId: string | undefined,
     invoiceNum: string,
     productId?: string,
+    orderId?: string,
   ) => {
     setActiveInvoiceNumber(invoiceNum);
     setIsModalOpen(true);
@@ -168,15 +206,18 @@ export function DashboardOrdersPage() {
     setScheduleData(null);
     setActiveAuctionId(auctionId ?? null);
     setActiveProductId(productId ?? null);
+    setActiveOrderId(orderId ?? null);
     setSelectedPickupDate("");
     setSelectedPickupTime("");
 
     try {
-      if (!auctionId) {
+      if (!auctionId && !orderId) {
         throw new Error("Auction information is missing for this invoice.");
       }
 
-      const data = await getPickupOptions(auctionId);
+      const data = await getPickupOptions(
+        orderId ? { orderId } : { auctionId: auctionId as string },
+      );
       setScheduleData(data);
       const first = data.regularDates[0] ?? "";
       setSelectedPickupDate(first);
@@ -212,6 +253,7 @@ export function DashboardOrdersPage() {
     setModalError(null);
     setActiveAuctionId(null);
     setActiveProductId(null);
+    setActiveOrderId(null);
     setSelectedPickupDate("");
     setSelectedPickupTime("");
     setFeePreview(null);
@@ -219,7 +261,7 @@ export function DashboardOrdersPage() {
   };
 
   const handleSubmitPickupRequest = async () => {
-    if (!profile.data?._id || !activeAuctionId) {
+    if (!profile.data?._id || (!activeAuctionId && !activeOrderId)) {
       toast.error("We couldn't prepare this pickup request.");
       return;
     }
@@ -232,8 +274,12 @@ export function DashboardOrdersPage() {
     try {
       await createPickupRequest.mutateAsync({
         userId: profile.data._id,
-        auctionId: activeAuctionId,
-        ...(activeProductId ? { productId: activeProductId } : {}),
+        ...(activeOrderId
+          ? { orderId: activeOrderId }
+          : {
+              auctionId: activeAuctionId ?? undefined,
+              ...(activeProductId ? { productId: activeProductId } : {}),
+            }),
         pickupDate: selectedPickupDate,
         pickupTime: selectedPickupTime,
       });
@@ -266,12 +312,12 @@ export function DashboardOrdersPage() {
   return (
     <DashboardShell
       title="Invoices"
-      description="Review invoice status, payment completion, and pickup scheduling across your wins."
+      description="Review invoice status, payment completion, and pickup scheduling across your auction wins and Buy Now orders."
       action={
         <div className="rounded-2xl border border-[#dce6f5] bg-[#f8fbff] px-4 py-3 text-sm text-[#6b7280]">
           Ready to schedule:{" "}
           <span className="font-semibold text-[#111827]">
-            {readyInvoices.data?.length ?? 0}
+            {readyCount}
           </span>
         </div>
       }
@@ -314,18 +360,33 @@ export function DashboardOrdersPage() {
           <div className="rounded-2xl border border-[#fecaca] bg-[#fff7f7] p-6 text-[#991b1b]">
             We couldn&apos;t load your invoices right now.
           </div>
-        ) : paginatedOrders.length ? (
+        ) : paginatedEntries.length ? (
           <div className="space-y-4">
-            {paginatedOrders.map((order) => {
+            {paginatedEntries.map((entry) => {
+              if (entry.kind === "buy-now") {
+                return (
+                  <BuyNowOrderCard
+                    key={entry.order._id}
+                    order={entry.order}
+                    onSchedule={() =>
+                      handleOpenScheduleModal(
+                        undefined,
+                        entry.order.orderNumber,
+                        undefined,
+                        entry.order._id,
+                      )
+                    }
+                  />
+                );
+              }
+
+              const order = entry.order;
               const product = order.invoice.product;
-              const pickupActionLabel = order.invoice.pickedUpAt
+              const pickupActionLabel = order.pickedUp
                 ? "Pickup Completed"
                 : order.appointment?.status === "scheduled"
                   ? "Pickup Reserved"
-                  : order.appointment?.status === "completed" ||
-                      order.pickupRequest?.status === "completed"
-                    ? "Pickup Completed"
-                    : order.appointment?.status === "cancelled" ||
+                  : order.appointment?.status === "cancelled" ||
                         order.pickupRequest?.status === "cancelled"
                       ? "Pickup Cancelled"
                       : order.pickupRequest?.status === "approved"
@@ -430,16 +491,18 @@ export function DashboardOrdersPage() {
                           <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-xl border border-[#bbf7d0] bg-[#ecfdf5] px-4 py-2.5 text-sm text-[#047857]">
                             <CalendarRange className="h-4 w-4" />
                             <span className="font-semibold">
-                              {order.pickupRequest.status === "approved"
-                                ? "Confirmed pickup:"
-                                : "Pending pickup:"}
+                              {order.pickedUp
+                                ? "Picked up. Appointment:"
+                                : order.pickupRequest.status === "approved"
+                                  ? "Confirmed pickup:"
+                                  : "Pending pickup:"}
                             </span>
                             <span>
                               {format(
                                 parseISO(order.pickupRequest.pickupDate),
                                 "MMM d, yyyy",
                               )}{" "}
-                              at {order.pickupRequest.pickupTime}
+                              at {formatPickupTime(order.pickupRequest.pickupTime)}
                             </span>
                             {order.pickupRequest.isAlternativeDate &&
                             order.pickupRequest.feeAmount ? (
@@ -506,8 +569,7 @@ export function DashboardOrdersPage() {
             <div className="flex flex-col gap-4 border-t border-[#dce6f5] pt-4 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-[#6b7280]">
                 Showing {(page - 1) * PAGE_SIZE + 1} to{" "}
-                {Math.min(page * PAGE_SIZE, filteredOrders.length)} of{" "}
-                {filteredOrders.length} results
+                {Math.min(page * PAGE_SIZE, entries.length)} of {entries.length} results
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -543,7 +605,7 @@ export function DashboardOrdersPage() {
           <div className="rounded-2xl border border-dashed border-[#dce6f5] bg-white p-10 text-center">
             <PackageSearch className="mx-auto h-10 w-10 text-[#94a3b8]" />
             <p className="mt-4 text-xl font-semibold text-[#111827]">
-              No matching invoices hhhh
+              No matching invoices
             </p>
             <p className="mt-2 text-sm text-[#6b7280]">
               Once invoices are created for your account, they&apos;ll appear
@@ -597,7 +659,7 @@ export function DashboardOrdersPage() {
               ) : scheduleData ? (
                 <div className="space-y-3">
                   {[
-                    { title: "Weekend pickup", dates: scheduleData.regularDates },
+                    { title: activeOrderId ? "Pickup dates" : "Weekend pickup", dates: scheduleData.regularDates },
                     { title: "Later that week (hold fee applies)", dates: scheduleData.lateDates },
                   ].map((group) =>
                     group.dates.length ? (
@@ -649,7 +711,9 @@ export function DashboardOrdersPage() {
                   ) : null}
 
                   <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                    {scheduleData.regularDates.length || scheduleData.lateDates.length
+                    {activeOrderId
+                      ? `Please collect your order by ${formatDay(scheduleData.deadline)}. If you cannot make any of these dates, please contact us.`
+                      : scheduleData.regularDates.length || scheduleData.lateDates.length
                       ? `We hold your item until ${formatDay(scheduleData.deadline)}. After that it is relisted.`
                       : `The hold period ended on ${formatDay(scheduleData.deadline)}. Please contact us.`}
                   </p>

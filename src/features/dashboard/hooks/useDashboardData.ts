@@ -17,6 +17,7 @@ import {
   schedulePickup,
   updateMyProfile,
 } from "../api/dashboard.api";
+import { getMySalesOrders } from "@/features/orders/api/orders.api";
 
 export const dashboardKeys = {
   profile: ["dashboard", "profile"] as const,
@@ -28,6 +29,13 @@ export const dashboardKeys = {
   pickupSlots: ["dashboard", "pickup-slots"] as const,
   wishlist: ["dashboard", "wishlist"] as const,
 };
+
+const salesOrdersKey = ["sales-orders", "history"] as const;
+
+// Buy Now orders; auction wins come from useDashboardInvoices.
+export function useDashboardSalesOrders() {
+  return useQuery({ queryKey: salesOrdersKey, queryFn: getMySalesOrders });
+}
 
 export function useDashboardProfile() {
   return useQuery({
@@ -122,6 +130,7 @@ export function useCreatePickupScheduleRequest() {
     mutationFn: createPickupScheduleRequest,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: dashboardKeys.pickupRequests });
+      queryClient.invalidateQueries({ queryKey: salesOrdersKey });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.invoices });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.readyInvoices });
       queryClient.invalidateQueries({ queryKey: dashboardKeys.auctionActivity });

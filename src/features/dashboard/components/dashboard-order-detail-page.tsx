@@ -7,10 +7,17 @@ import { Barcode } from "@/components/barcode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardShell } from "./dashboard-shell";
-import { useDashboardAppointments, useDashboardInvoices } from "../hooks/useDashboardData";
+import { BuyNowInvoice } from "@/features/orders/components/buy-now-invoice";
+import {
+  useDashboardAppointments,
+  useDashboardInvoices,
+  useDashboardSalesOrders,
+} from "../hooks/useDashboardData";
 import {
   formatDateTime,
   formatMoney,
+  formatPickupTime,
+  formatShortDate,
   formatSlotWindow,
   mapOrders,
 } from "../utils";
@@ -18,13 +25,14 @@ import {
 export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
   const invoices = useDashboardInvoices();
   const appointments = useDashboardAppointments();
+  const salesOrders = useDashboardSalesOrders();
 
   const order = useMemo(() => {
     const orders = mapOrders(invoices.data, appointments.data);
     return orders.find((item) => item.invoice._id === invoiceId);
   }, [appointments.data, invoiceId, invoices.data]);
                                
-  if (invoices.isLoading || appointments.isLoading) {
+  if (invoices.isLoading || appointments.isLoading || (!order && salesOrders.isLoading)) {
     return (
       <DashboardShell
         title="Order details"
@@ -35,7 +43,7 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
     );
   }
 
-  if (invoices.isError || appointments.isError) {
+  if (invoices.isError || appointments.isError || (!order && salesOrders.isError)) {
     return (
       <DashboardShell
         title="Order details"
@@ -44,6 +52,28 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
         <div className="rounded-2xl border border-[#fecaca] bg-[#fff7f7] p-6 text-[#991b1b]">
           We couldn&apos;t load this order right now.
         </div>
+      </DashboardShell>
+    );
+  }
+
+  const buyNowOrder = order
+    ? undefined
+    : salesOrders.data?.find((item) => item._id === invoiceId);
+  if (buyNowOrder) {
+    return (
+      <DashboardShell
+        title="Order details"
+        description="Review your Buy Now invoice, pickup appointment and pickup code."
+        action={
+          <Button asChild variant="outline" className="rounded-xl border-[#dce6f5]">
+            <Link href="/dashboard/invoices">
+              <ArrowLeft className="h-4 w-4" />
+              Back to invoices
+            </Link>
+          </Button>
+        }
+      >
+        <BuyNowInvoice order={buyNowOrder} />
       </DashboardShell>
     );
   }
@@ -71,10 +101,8 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
   const isPaid = order.invoice.status === "paid";
   // The pickup code is only usable once the item is paid for.
   const pickupCode = isPaid ? order.invoice.pickupCode : "After payment";
-  const pickedUp =
-    Boolean(order.invoice.pickedUpAt) ||
-    order.appointment?.status === "completed" ||
-    order.pickupRequest?.status === "completed";
+  const { pickedUp } = order;
+  const request = order.invoice.pickupAppointment;
   const steps = [
     {
       title: "Invoice created",
@@ -94,7 +122,7 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
     {
       title: "Pickup scheduled",
       description: order.invoice.pickupAppointment
-        ? `${order.invoice.pickupAppointment.status === "approved" || order.invoice.pickupAppointment.status === "completed" ? "Confirmed" : order.invoice.pickupAppointment.status === "requested" ? "Awaiting approval" : "Not confirmed"}: ${order.invoice.pickupAppointment.date.slice(0, 10)} at ${order.invoice.pickupAppointment.time}.`
+        ? `${order.invoice.pickupAppointment.status === "approved" || order.invoice.pickupAppointment.status === "completed" ? "Confirmed" : order.invoice.pickupAppointment.status === "requested" ? "Awaiting approval" : "Not confirmed"}: ${order.invoice.pickupAppointment.date.slice(0, 10)} at ${formatPickupTime(order.invoice.pickupAppointment.time)}.`
         : order.appointment
           ? `Slot reserved for ${formatSlotWindow(order.appointment.slot)}.`
           : "Pickup has not been scheduled yet.",
@@ -218,7 +246,11 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
                     <p className="text-lg font-semibold text-[#111827]">{step.title}</p>
                     <p className="mt-1 text-sm text-[#6b7280]">{step.description}</p>
                     <p className="mt-2 text-sm font-medium text-[#111827]">
-                      {step.timestamp ? formatDateTime(step.timestamp) : "Pending"}
+                      {step.timestamp
+                        ? formatDateTime(step.timestamp)
+                        : step.completed
+                          ? "Completed"
+                          : "Pending"}
                     </p>
                   </div>
                 </div>
@@ -235,12 +267,16 @@ export function DashboardOrderDetailPage({ invoiceId }: { invoiceId: string }) {
               <div className="mt-5 rounded-2xl bg-[#f8fbff] p-5">
                 <p className="text-sm text-[#6b7280]">Slot window</p>
                 <p className="mt-2 text-lg font-semibold text-[#111827]">
-                  {formatSlotWindow(order.appointment?.slot)}
+                  {request && !order.appointment
+                    ? `${formatShortDate(request.date.slice(0, 10))} at ${formatPickupTime(request.time)}`
+                    : formatSlotWindow(order.appointment?.slot)}
                 </p>
                 <p className="mt-4 text-sm text-[#6b7280]">
                   Appointment status:{" "}
                   <span className="font-semibold text-[#111827]">
-                    {order.appointment?.status ?? "Not scheduled"}
+                    {request || order.appointment || pickedUp
+                      ? order.pickupStatusLabel
+                      : "Not scheduled"}
                   </span>
                 </p>
               </div>

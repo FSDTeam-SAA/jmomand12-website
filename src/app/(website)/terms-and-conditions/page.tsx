@@ -76,7 +76,12 @@ export default function TermsAndConditionsPage() {
                 Auction winners pick up at our warehouse on the Saturday and Sunday after the auction closes. After payment, choose your date and time from your customer dashboard.
               </p>
 
-              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Late Pickup Fee</h3>
+              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Buy Now Orders</h3>
+              <p className="text-[#374151]">
+                Please schedule your pickup from your customer dashboard and collect your order within <strong>10 days of payment</strong>. If you cannot collect it in that time, contact us before the 10 days end to arrange another date.
+              </p>
+
+              <h3 className="text-xl font-semibold text-[#1f2937] mt-6 mb-3">Late Pickup Fee (Auction Items)</h3>
               <p className="text-[#374151]">
                 If you cannot pick up that weekend, you may pick up during the following week for a <strong>one-time late fee of 10% of the winning bid amount</strong>. For example, a $100 winning bid has a $10 fee.
               </p>

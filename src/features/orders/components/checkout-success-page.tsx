@@ -219,9 +219,9 @@ export function CheckoutSuccessPage() {
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild className="rounded-xl bg-[#003da5] hover:bg-[#00358e]">
-              <Link href="/orders">
+              <Link href="/dashboard/invoices">
                 <Receipt className="h-4 w-4" />
-                View order history
+                Schedule pickup
               </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-xl border-[#dce6f5]">

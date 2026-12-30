@@ -7,6 +7,7 @@ import { Loader2, Receipt, ShoppingBag } from "lucide-react";
 import { Barcode } from "@/components/barcode";
 import { Button } from "@/components/ui/button";
 import { getMySalesOrders } from "../api/orders.api";
+import { getOrderPickup } from "../pickup";
 
 function formatMoney(amount: number) {
   return new Intl.NumberFormat("en-US", {
@@ -155,10 +156,18 @@ export function OrdersHistoryPage() {
                         Pickup code
                       </p>
                       <p className="text-lg font-bold text-[#111827]">{order.pickupCode}</p>
-                      {order.pickedUpAt ? (
-                        <p className="mt-1 text-xs font-semibold text-[#15803d]">
-                          Picked up {formatDate(order.pickedUpAt)}
-                        </p>
+                      <p className="mt-1 text-xs font-semibold text-[#15803d]">
+                        {order.pickedUpAt
+                          ? `Picked up ${formatDate(order.pickedUpAt)}`
+                          : getOrderPickup(order).label}
+                      </p>
+                      {getOrderPickup(order).actionable ? (
+                        <Link
+                          href="/dashboard/invoices"
+                          className="mt-2 inline-block text-sm font-semibold text-[#fe6819] underline"
+                        >
+                          Schedule pickup
+                        </Link>
                       ) : null}
                     </div>
                     <ul className="flex-1 space-y-3">

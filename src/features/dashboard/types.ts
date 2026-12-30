@@ -141,6 +141,7 @@ export type DashboardOrder = {
   invoice: Invoice;
   appointment?: PickupAppointment;
   pickupRequest?: PickupRequest;
+  pickedUp: boolean;
   pickupStatusLabel: string;
   pickupActionable: boolean;
 };
