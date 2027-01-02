@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import AuctionDays from "./auctiondays";
+import TodaysAuction from "./todays-auction";
 
 export default function Hero() {
   return (
@@ -14,8 +15,8 @@ export default function Hero() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-12 items-center">
             {/* RIGHT COLUMN FIRST on Mobile (Showcase Image Container) */}
-            <div className="order-first lg:order-last lg:col-span-5 w-full flex flex-col items-center mt-0 lg:mt-0">
-              <div className="relative w-full max-w-[280px] sm:max-w-[380px] lg:max-w-none h-[210px] sm:h-[300px] lg:h-[480px] xl:h-[520px]">
+            <div className="order-first lg:order-last lg:col-span-5 w-full flex flex-col items-center gap-5 mt-0 lg:mt-0">
+              <div className="relative w-full max-w-[280px] sm:max-w-[380px] lg:max-w-none h-[210px] sm:h-[300px] lg:h-[340px]">
                 {/* Main Composition Graphic */}
                 <div
                   className="absolute inset-0 bg-contain bg-center bg-no-repeat z-10"
@@ -23,72 +24,8 @@ export default function Hero() {
                     backgroundImage: "url('/Hero-Section-bg.png')",
                   }}
                 />
-
-                {/* Floating Card 1: Timer */}
-                <div className="absolute left-[-5px] top-1 sm:left-[-15px] sm:top-6 z-20 rounded-xl sm:rounded-2xl border border-white/10 bg-blue-950/60 p-2 sm:p-4 backdrop-blur-md shadow-xl transition-transform hover:-translate-y-1">
-                  <p className="mb-1 text-[6px] sm:text-[9px] font-bold uppercase tracking-wider text-blue-300">
-                    Auction Closing
-                  </p>
-                  <div className="flex items-center gap-1 sm:gap-2.5 text-center text-white">
-                    <div>
-                      <h3 className="text-[10px] sm:text-xl font-black tracking-tight">
-                        04
-                      </h3>
-                      <p className="text-[6px] sm:text-[8px] font-semibold text-gray-400 uppercase">
-                        Hr
-                      </p>
-                    </div>
-                    <span className="text-[10px] sm:text-lg font-bold text-orange-500 animate-pulse">
-                      :
-                    </span>
-                    <div>
-                      <h3 className="text-[10px] sm:text-xl font-black tracking-tight">
-                        22
-                      </h3>
-                      <p className="text-[6px] sm:text-[8px] font-semibold text-gray-400 uppercase">
-                        Min
-                      </p>
-                    </div>
-                    <span className="text-[10px] sm:text-lg font-bold text-orange-500 animate-pulse">
-                      :
-                    </span>
-                    <div>
-                      <h3 className="text-[10px] sm:text-xl font-black tracking-tight">
-                        15
-                      </h3>
-                      <p className="text-[6px] sm:text-[8px] font-semibold text-gray-400 uppercase">
-                        Sec
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Floating Card 2: TV Bid Info */}
-                <div className="absolute right-[-5px] top-14 sm:top-24 z-20 rounded-xl sm:rounded-2xl border border-white/10 bg-blue-950/60 p-2 sm:p-3 backdrop-blur-md shadow-xl transition-transform hover:-translate-y-1">
-                  <p className="text-[7px] sm:text-[10px] font-medium text-gray-300">
-                    John D. Wm
-                  </p>
-                  <h4 className="mt-0.5 text-[9px] sm:text-xs font-bold text-white">
-                    Samsung 55&quot; TV
-                  </h4>
-                  <p className="mt-0.5 text-[10px] sm:text-sm font-extrabold text-orange-400">
-                    $180
-                  </p>
-                </div>
-
-                {/* Floating Card 3: Live Bid */}
-                <div className="absolute bottom-1 sm:bottom-6 right-[-5px] sm:right-[-15px] z-20 rounded-xl sm:rounded-2xl border border-white/10 bg-blue-950/60 p-2 sm:p-4 backdrop-blur-md shadow-xl transition-transform hover:-translate-y-1">
-                  <div className="flex items-center gap-1">
-                    <span className="h-1 w-1 rounded-full bg-emerald-500 animate-ping" />
-                    <p className="text-[7px] sm:text-[9px] font-bold uppercase tracking-wider text-emerald-400">
-                      Live Bid
-                    </p>
-                  </div>
-                  <h3 className="mt-0.5 text-[9px] sm:text-base font-black text-white tracking-tight">
-                    New Bid: $1,240
-                  </h3>
-                </div>
               </div>
+              <TodaysAuction />
             </div>
 
             {/* LEFT COLUMN LAST on Mobile (Text Content Container - Now Left-Aligned) */}

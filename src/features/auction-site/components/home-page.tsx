@@ -3,7 +3,6 @@ import BrowseCategories from "@/components/categories";
 import FeaturedProducts from "@/components/Products/FeaturedProducts";
 import HowItWorks from "@/components/HowItWorks";
 import ClosedAuctions from "@/components/closed-auctions";
-import StatsSection from "@/components/StatsSection";
 import UpcomingAuctions from "@/components/UpcomingAuctions";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import CTASection from "@/components/CTASection";
@@ -21,7 +20,6 @@ export function HomePage() {
       <FeaturedProducts />
       <HowItWorks />
       <ClosedAuctions />
-      <StatsSection />
       <WhyChooseUs />
       {/* <Testimonials /> */}
       <CTASection />

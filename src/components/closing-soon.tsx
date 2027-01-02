@@ -80,18 +80,15 @@ const formatClosingDate = (endsAt: string) => {
   }
 };
 
-export default function ClosingSoon() {
-  const [now, setNow] = useState(() => Date.now());
+// A bid in the last minute extends the auction, so check more often near the end.
+const refreshInterval = (auctions: AuctionItem[] = []) =>
+  auctions.some((a) => new Date(a.endsAt).getTime() - Date.now() < 2 * 60_000)
+    ? 5_000
+    : 30_000;
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const { data, isLoading, isError } = useQuery<ClosingSoonResponse>({
+// Live auctions, the one closing soonest first. Shared with the homepage hero banner.
+export const useClosingSoonAuctions = () =>
+  useQuery<ClosingSoonResponse>({
     queryKey: ["closingSoonAuctions"],
     queryFn: async () => {
       const res = await fetch(
@@ -107,7 +104,21 @@ export default function ClosingSoon() {
 
       return result;
     },
+    refetchInterval: (query) => refreshInterval(query.state.data?.data),
   });
+
+export default function ClosingSoon() {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const { data, isLoading, isError } = useClosingSoonAuctions();
 
   const auctions = data?.data || [];
 

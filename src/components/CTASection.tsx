@@ -26,11 +26,7 @@ export default function CTASection() {
 
             {/* Subtext */}
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-indigo-100 sm:text-xl">
-              Join over{" "}
-              <span className="font-bold text-white">15,000 smart bidders</span>{" "}
-              today and get instant access to premium liquidation inventory at
-              up to{" "}
-              <span className="font-bold text-orange-400">90% off retail</span>.
+              Join today and start bidding on premium liquidation inventory.
             </p>
 
             {/* Action Area */}
